@@ -1,0 +1,106 @@
+/* Opening screen only — the original poker table and game controls remain unchanged. */
+body:has(#lobby:not(.hidden)){background:#1c1014;color:#f9efda;min-height:100dvh}
+body:has(#lobby:not(.hidden)) header{display:none}
+body:has(#lobby:not(.hidden)) main{max-width:none;margin:0;padding:0}
+#lobby{
+  --palace-gold:#dfbc79;--palace-ivory:#faefd8;--palace-burgundy:#391e29;
+  position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;
+  display:grid;grid-template-columns:minmax(0,600px) minmax(0,460px);
+  justify-content:center;align-content:center;align-items:center;
+  gap:clamp(30px,6.3vw,100px);
+  padding:clamp(55px,6.5vh,78px) clamp(20px,5vw,76px) clamp(22px,4vh,46px);
+  background-color:#28191c;
+  background-image:linear-gradient(90deg,rgba(17,9,13,.62),rgba(20,9,14,.22) 52%,rgba(19,9,13,.43)),linear-gradient(0deg,rgba(15,9,12,.38),transparent 52%,rgba(20,9,13,.18)),url('/media/palace-lounge.webp');
+  background-position:center;background-repeat:no-repeat;background-size:cover;
+}
+#lobby::before{content:"";position:absolute;z-index:-1;inset:14px;border:1px solid #c9a56866;pointer-events:none}
+#lobby .jazz-toggle{
+  position:absolute;top:clamp(20px,3vh,30px);right:clamp(20px,3.2vw,46px);
+  min-height:36px;padding:7px 12px;border:1px solid #d2b178;border-radius:4px;
+  background:#211319d9;color:#f7e5ba;font-size:13px;font-weight:700;box-shadow:0 3px 12px #0006
+}
+#lobby .palace-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:clamp(13px,2.5vh,27px);text-align:center}
+#lobby .palace-brand{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+#lobby .palace-crest{display:block;width:clamp(82px,9vh,112px);height:clamp(82px,9vh,112px);object-fit:contain;filter:drop-shadow(0 2px 6px #000b)}
+#lobby .palace-title{margin:0;line-height:.96;letter-spacing:.013em;color:#f7d797;text-shadow:0 1px 1px #1a0c13,0 4px 18px #000b;font:400 clamp(52px,6.7vw,95px)/.96 Georgia,"Times New Roman",serif}
+#lobby .palace-title span{display:block;font:600 clamp(21px,3.1vw,43px)/1.2 Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.14em;margin-top:8px}
+#lobby .palace-suits{display:flex;gap:clamp(12px,1.4vw,22px);align-items:center;justify-content:center;color:var(--palace-gold);font-size:18px;line-height:1}
+#lobby .palace-suits::before,#lobby .palace-suits::after{content:"";width:clamp(22px,4vw,58px);height:1px;background:linear-gradient(90deg,transparent,#dcbc7d)}
+#lobby .palace-suits::after{transform:scaleX(-1)}
+#lobby .palace-subtitle{margin:0;color:var(--palace-ivory);font-size:clamp(12px,1.25vw,15px);text-shadow:0 2px 8px #000;letter-spacing:.01em}
+#lobby .palace-portrait{display:flex;flex-direction:column;align-items:center;margin:0;gap:clamp(9px,1.6vh,17px);max-width:100%}
+#lobby .portrait-frame{
+  width:min(250px,30vh,60vw);aspect-ratio:4/5;position:relative;
+  border:2px solid #cba362;padding:5px;background:#231219;box-shadow:0 10px 35px #0009,0 0 0 2px #3b241c;
+  outline:1px solid #e8c784;outline-offset:3px
+}
+#lobby .portrait-frame img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block}
+#lobby figcaption{max-width:470px;color:var(--palace-ivory);text-shadow:0 2px 8px #000}
+#lobby blockquote{font:italic clamp(16px,1.75vw,22px)/1.33 Georgia,"Times New Roman",serif;margin:0}
+#lobby figcaption p{font:500 12px/1.35 system-ui;margin:8px 0 0;color:#e5c995;letter-spacing:.09em;text-transform:uppercase}
+#lobby .palace-entry{
+  position:relative;min-width:0;width:100%;padding:clamp(22px,3.2vw,40px);
+  background:linear-gradient(145deg,#42222ff5,#25141def);
+  border:1px solid #c6a36a;border-radius:4px;box-shadow:0 24px 60px #080408b0,inset 0 0 0 4px #2b1822,inset 0 0 0 5px #ae874954;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
+}
+#lobby .palace-entry h2{font:400 clamp(26px,2.65vw,37px)/1.15 Georgia,"Times New Roman",serif;color:var(--palace-ivory);text-align:center;margin:0 0 clamp(14px,3vh,26px)}
+#lobby .entry-label{color:#efdbb5;font-size:14px;font-weight:650;margin:0 0 10px;letter-spacing:.02em}
+#lobby .entry-family{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#lobby button{border-radius:4px;font-weight:700;touch-action:manipulation}
+#lobby .entry-family button{
+  min-height:clamp(54px,7.3vh,70px);padding:12px 8px;
+  font-size:clamp(17px,1.8vw,22px);color:#feeed0;background:#593442d9;border:1px solid #cba66c;
+  box-shadow:0 3px 10px #180b133d;transition:background .14s,border-color .14s,color .14s
+}
+#lobby .entry-family button:hover:not(:disabled){background:#754756;color:white;border-color:#f4d89a}
+#lobby .entry-family button.selected{background:#e0bd7b;color:#2d1c22;outline:2px solid #fff2cd;outline-offset:2px}
+#lobby #guestName{margin:15px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;color:#f1d5a2;font-size:13px;font-weight:650}
+#lobby #chosen{min-height:0;color:#ead19f;font-weight:600;font-size:13px;margin:12px 0 0}
+#lobby #chosen:empty{display:none}
+#lobby .entry-actions{margin-top:clamp(18px,3vh,28px);display:flex;flex-direction:column;gap:17px}
+#lobby #create{background:linear-gradient(180deg,#f2d699,#d5aa63);color:#291a1d;min-height:54px;border:1px solid #f4dfb3;box-shadow:0 5px 14px #14090e55;padding:11px 10px;font-size:17px}
+#lobby #create:hover:not(:disabled){background:#fae1ab}
+#lobby .invite-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-top:1px solid #af895455;padding-top:16px}
+#lobby .invite-actions label{margin:0;color:#eed8b1;font-size:13px;font-weight:650}
+#lobby input{display:block;width:100%;border:1px solid #ab855a;border-radius:4px;background:#1e141a;color:#fff1d9;font-size:16px;min-height:46px;padding:12px}
+#lobby input::placeholder{color:#c9b3b2}
+#lobby #join{background:transparent;color:#f0d29d;border:1px solid #b99462;min-height:47px;padding:10px;font-size:16px}
+#lobby #join:hover:not(:disabled){background:#643b49;color:#fff1d9}
+#lobby button:focus-visible,#lobby input:focus-visible{outline:3px solid #fff0cb;outline-offset:3px}
+body:has(#lobby:not(.hidden)) #notice:not(:empty){position:fixed;z-index:10;bottom:22px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 35px);padding:12px 18px;background:#381c29;border:1px solid #d1a46e;border-radius:4px;color:#ffd8cb;box-shadow:0 6px 25px #0008;text-align:center;font-size:14px}
+@media(max-width:760px){
+  #lobby{grid-template-columns:minmax(0,460px);gap:24px;padding:60px 22px 30px;background-position:center}
+  #lobby::before{inset:8px}
+  #lobby .palace-welcome{gap:10px}
+  #lobby .palace-crest{width:58px;height:58px}
+  #lobby .palace-title{font-size:clamp(50px,12vw,74px)}
+  #lobby .palace-title span{font-size:clamp(23px,6vw,34px);margin-top:5px}
+  #lobby .palace-portrait{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;max-width:100%;text-align:left;margin-top:6px}
+  #lobby .portrait-frame{width:84px;border-width:1px;outline-offset:2px;padding:3px}
+  #lobby figcaption p{font-size:10px;letter-spacing:.07em;margin-top:6px}
+  #lobby blockquote{font-size:16px}
+  #lobby .palace-entry{padding:22px}
+  #lobby .palace-entry h2{margin-bottom:17px;font-size:28px}
+  #lobby .entry-family button{min-height:52px}
+  #lobby .entry-actions{margin-top:18px;gap:12px}
+  #lobby .invite-actions{padding-top:12px}
+  #lobby .jazz-toggle{top:17px;right:17px}
+}
+@media(max-height:680px) and (min-width:761px){
+  #lobby{padding:47px 30px 22px;gap:34px}
+  #lobby .palace-welcome{gap:12px}
+  #lobby .palace-brand{gap:5px}
+  #lobby .palace-crest{width:60px;height:60px}
+  #lobby .palace-title{font-size:clamp(45px,5.65vw,76px)}
+  #lobby .palace-title span{font-size:clamp(21px,2.6vw,34px);margin-top:5px}
+  #lobby .portrait-frame{width:min(170px,28vh)}
+  #lobby blockquote{font-size:17px}
+  #lobby .palace-entry{padding:19px 24px}
+  #lobby .palace-entry h2{font-size:27px;margin-bottom:12px}
+  #lobby .entry-family button{min-height:47px}
+  #lobby .entry-actions{gap:11px;margin-top:14px}
+  #lobby .invite-actions{padding-top:10px}
+  #lobby #create{min-height:47px}
+}
+@media(prefers-reduced-motion:reduce){#lobby .entry-family button{transition:none}}
