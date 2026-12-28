@@ -25,9 +25,8 @@ can choose Quiet, Occasional (default), or Lively under Table talk settings.
 Everyone sees the same comments; each device controls its own spoken audio.
 
 Without an API key, computer opponents still play, remember completed hands at
-the current table, and make context-dependent local comments using browser voices.
-The UI labels these comments as local, not generative AI. The browser voice quality
-depends on the operating system and browser.
+the current table, and select from 72 context-matched prerecorded character remarks (24 per opponent). A recording never repeats for the same character within a table session; when suitable unused recordings run out, the character remains quiet.
+The UI labels these comments as recorded voices, not live generative AI. The browser is never asked to synthesize an opponent’s voice; if playback fails, captions remain visible. Peary’s separate dealer narration is unchanged.
 
 ### Enable original AI dialogue and natural voices on Render
 
@@ -51,7 +50,7 @@ are produced in the same request. Only public game context and recent comments
 are sent; no deck, unseen cards, invitation codes, identity tokens, or keys are
 included in the model prompt. API calls never determine actions or delay turns.
 Voice captions persist for the table, but audio is transmitted as an event and
-not saved. API errors, slow responses or exhausted request limits use local
+not saved. API errors, slow responses or exhausted request limits use appropriate recorded
 comments instead. AI-generated voices are disclosed in the UI.
 
 The default API call limit is 100 requests per UTC day per running server, set

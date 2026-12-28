@@ -32,7 +32,7 @@ test('AI opt-in is required, with no paid calls in a fresh game',async()=>{
 test('AI audio payload sends only public context, alternate voices and source captions',async()=>{
  let request,now=100000;
  const messages=[];
- const t=createTalk({env,now:()=>now,rng:()=>0,fetchImpl:async(u,opts)=>{request=JSON.parse(opts.body);assert.match(u,/api.openai.com/);return fakeResponse()},send:(r,c)=>messages.push(c)});
+ const t=createTalk({env,now:()=>now,rng:()=>0,fetchImpl:async(u,opts)=>{request=JSON.parse(opts.body);assert.match(u,/api.openai.com/);return fakeResponse('A new comment from '+request.audio.voice+'.')},send:(r,c)=>messages.push(c)});
  const r=room();
  assert.equal(t.unlock(r,access),null);
  t.action(r,r.players[0],'raise',100);
@@ -46,10 +46,10 @@ test('AI audio payload sends only public context, alternate voices and source ca
  assert.doesNotMatch(JSON.stringify(request),/private-socket|private-token|private-room-code|bot-token|"cards"|"deck"/);
  assert.equal(messages[0].source,'ai');assert.equal(messages[0].audio,'YWJjZA==');
  assert.equal(t.snapshot(r).history[0].audio,undefined);
- now+=15000;r.hand++;t.newHand(r);
+ now+=21000;r.hand++;t.newHand(r);
  await t.consider(r,{type:'greet'});
  assert.equal(request.audio.voice,PERSONAS['Professor Chips'].voice);
- now+=15000;r.hand++;t.newHand(r);
+ now+=21000;r.hand++;t.newHand(r);
  // Remove Tex to ensure the third distinct configured voice is reachable.
  r.players.splice(1,1);
  await t.consider(r,{type:'greet'});
@@ -62,15 +62,15 @@ test('failure produces labelled local fallback and enforces a cooldown',async()=
  const r=room();t.unlock(r,access);
  await t.consider(r,{type:'greet'});
  assert.equal(messages[0].source,'local');assert.equal(calls,1);assert.equal(t.snapshot(r).limited,true);
- now+=16000;r.hand++;t.newHand(r);await t.consider(r,{type:'greet'});assert.equal(calls,1);
+ now+=21000;r.hand++;t.newHand(r);await t.consider(r,{type:'greet'});assert.equal(calls,1);
 });
 test('daily request limit and disabling voice banter',async()=>{
  let now=100000,calls=0;
  const t=createTalk({env:{...env,POKER_AI_DAILY_LIMIT:'1'},now:()=>now,rng:()=>0,fetchImpl:async()=>{calls++;return fakeResponse()},send:()=>{}});
  const r=room();t.unlock(r,access);
- await t.consider(r,{type:'greet'});now+=16000;r.hand++;t.newHand(r);await t.consider(r,{type:'greet'});
+ await t.consider(r,{type:'greet'});now+=21000;r.hand++;t.newHand(r);await t.consider(r,{type:'greet'});
  assert.equal(calls,1);assert.equal(t.snapshot(r).limited,true);
- t.setMode(r,'off');now+=16000;t.newHand(r);assert.equal(await t.consider(r,{type:'greet'}),false);
+ t.setMode(r,'off');now+=21000;t.newHand(r);assert.equal(await t.consider(r,{type:'greet'}),false);
 });
 test('late AI response is not delivered into a different hand',async()=>{
  let unblock;
@@ -108,4 +108,96 @@ test('bot equity respects known board, and returned decisions are legal',()=>{
    assert.notEqual(decide({...info,canRaise:false}).action,'raise');
    assert.notEqual(decide({...info,stack:15}).action,'raise');
  }
+});
+
+test('the 72 recorded remarks have unique indices and text',()=>{
+ const bank=require('./character-lines.json'),texts=new Set();
+ assert.deepEqual(Object.keys(bank),Object.keys(PERSONAS));
+ for(const [name,categories] of Object.entries(bank)){
+   const clips=Object.values(categories).flat();
+   assert.equal(clips.length,24);
+   assert.deepEqual(clips.map(c=>c.index).sort((a,b)=>a-b),Array.from({length:24},(_,i)=>i));
+   assert.equal(new Set(clips.map(c=>c.bank)).size,1);
+   for(const clip of clips){
+     assert.ok(fs.statSync(path.join(__dirname,'public/media/voices',clip.bank+'.mp3')).size>10000);
+     assert.ok(!texts.has(clip.text));texts.add(clip.text);
+   }
+ }
+ assert.equal(texts.size,72);
+});
+test('local remarks match events, alternate speakers, and never repeat even after history is cleared',async()=>{
+ let now=100000;
+ const messages=[],bank=require('./character-lines.json');
+ const t=createTalk({env:{},now:()=>now,rng:()=>0,send:(r,c)=>messages.push(c)});
+ const r=room();
+ async function event(e,phase='play'){
+   now+=21000;r.hand++;r.phase=phase;t.newHand(r);
+   return t.consider(r,e);
+ }
+ // Exhaust all twelve ordinary raise recordings; the 13th event stays quiet.
+ for(let i=0;i<12;i++) {
+   assert.equal(await event({type:'raise',player:'Brad',amount:100}),true);
+   const c=messages.at(-1);
+   assert.ok(bank[c.speaker].raise.some(x=>x.text===c.text&&x.index===c.clip.index&&x.bank===c.clip.bank));
+   if(i>0)assert.notEqual(c.speaker,messages.at(-2).speaker);
+   if(i===7)t.clearMemory(r);
+ }
+ assert.equal(await event({type:'raise',player:'Brad',amount:100}),false);
+ assert.equal(new Set(messages.map(c=>c.text)).size,12);
+ assert.equal(await event({type:'raise',player:'Brad',allIn:true}),true);
+ assert.ok(bank[messages.at(-1).speaker].allin.some(c=>c.text===messages.at(-1).text));
+ const winner=messages.at(-1).speaker==='Tex'?'Professor Chips':'Tex';
+ r.players=r.players.filter(p=>!p.bot||p.name===winner);
+ assert.equal(await event({type:'result',winners:[winner],payouts:[{name:winner,net:100}]},'showdown'),true);
+ assert.ok(bank[winner].win.some(c=>c.text===messages.at(-1).text));
+ assert.equal(await event({type:'result',winners:['Brad'],payouts:[{name:'Brad',net:100}]},'showdown'),true);
+ assert.ok(bank[winner].lose.some(c=>c.text===messages.at(-1).text));
+ assert.equal(await event({type:'result',winners:['Brad',winner],payouts:[{name:'Brad',net:30},{name:winner,net:30}]},'showdown'),true);
+ assert.ok(bank[winner].split.some(c=>c.text===messages.at(-1).text));
+ // Actual completed hands are remembered, and a repeated winner triggers a streak remark.
+ r.payouts=[{name:'Brad',amount:200,net:100}];r.finalPot=200;r.winningCards=[];
+ t.remember(r);now+=21000;r.hand++;t.newHand(r);
+ assert.equal(await t.consider(r,t.remember(r)),true);
+ assert.ok(bank[winner].streak.some(c=>c.text===messages.at(-1).text));
+ assert.equal(new Set(messages.map(c=>c.text)).size,messages.length);
+});
+
+test('browser plays the matched recording slice, unlocks by gesture, and can mute it',async()=>{
+ const vm=require('node:vm'),handlers={},nodes=new Map(),fetches=[],starts=[];
+ let stops=0,resumes=0,spoken=0;
+ function node(){
+   return {textContent:'',className:'',classList:{toggle(){}},replaceChildren(){},append(){}};
+ }
+ class Audio {
+   pause(){} load(){} removeAttribute(){} play(){return Promise.resolve()}
+ }
+ class AudioContext {
+   state='suspended';
+   destination={};
+   resume(){resumes++;this.state='running';return Promise.resolve()}
+   decodeAudioData(){return Promise.resolve({duration:132})}
+   createBufferSource(){return {connect(){},start(...args){starts.push(args)},stop(){stops++}}}
+ }
+ const speechSynthesis={cancel(){},speak(){spoken++}};
+ const sandbox={window:{AudioContext,speechSynthesis},speechSynthesis,Audio,
+   document:{getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},
+     createElement:node,createTextNode:s=>s},
+   fetch:async url=>{fetches.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}},
+   setTimeout,clearTimeout};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'public/table-voices.js'),'utf8'),sandbox);
+ let voice=true;
+ const talk=sandbox.window.createCharacterTalk({on:(event,fn)=>{handlers[event]=fn}},()=>voice);
+ talk.update({mode:'light',history:[]},true,true);
+ talk.unlock();
+ handlers.tableTalk({id:1,speaker:'Tex',text:'Test recording',clip:{bank:'tex',index:23},source:'local'});
+ await new Promise(r=>setImmediate(r));
+ assert.equal(resumes,1);
+ assert.equal(fetches.length,3);assert.ok(fetches.every(x=>x.startsWith('/media/voices/')));
+ assert.deepEqual(starts,[[0,126.5,4.9]]);
+ assert.equal(nodes.get('talkCaption').textContent,'Test recording');
+ assert.equal(nodes.get('talkSource').textContent,'Recorded voice');
+ voice=false;talk.stop();
+ assert.equal(stops,1);assert.equal(spoken,0);assert.equal(talk.busy(),false);
+ handlers.tableTalk({id:2,speaker:'Lady Luck',text:'Muted remark',clip:{bank:'lady',index:0},source:'local'});
+ assert.equal(starts.length,1);assert.equal(nodes.get('talkCaption').textContent,'Muted remark');
 });

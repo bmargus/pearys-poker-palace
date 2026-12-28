@@ -2,33 +2,65 @@
 window.createCharacterTalk=function(socket,isVoiceOn){
   const $=id=>document.getElementById(id);
   const profiles={
-    Tex:{initials:'TX',css:'tex',rate:.88,pitch:.82,match:/Alex|Rocko|Aaron|Fred|Daniel/i},
-    'Professor Chips':{initials:'PC',css:'professor',rate:.98,pitch:1.06,match:/Daniel|Oliver|Arthur|Gordon|Reed/i},
-    'Lady Luck':{initials:'LL',css:'lady',rate:1.04,pitch:1.12,match:/Samantha|Ava|Serena|Kate|Zoe/i}
+    Tex:{initials:'TX',css:'tex'},
+    'Professor Chips':{initials:'PC',css:'professor'},
+    'Lady Luck':{initials:'LL',css:'lady'}
   };
+  const banks={tex:'/media/voices/tex.mp3?v=1',professor:'/media/voices/professor.mp3?v=1',lady:'/media/voices/lady.mp3?v=1'};
   const audio=new Audio();
-  let state,host=false,bots=false,history=[],lastId=0,active=false,generation=0,resetTimer=null;
+  const buffers=new Map();
+  let context, sourceNode, state,host=false,bots=false,history=[],lastId=0,active=false,generation=0,resetTimer=null;
   audio.preload='auto';
   const clearTimer=()=>{if(resetTimer!==null){clearTimeout(resetTimer);resetTimer=null}};
   function finish(g){if(g===generation){active=false;clearTimer()}}
   function stop(){
     generation++;active=false;clearTimer();
-    audio.pause();audio.removeAttribute('src');audio.load();
+    if(sourceNode){try{sourceNode.stop()}catch{}sourceNode=null}
+    audio.onended=null;audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load();
     if(window.speechSynthesis)speechSynthesis.cancel();
   }
-  function browserSpeak(comment,g){
-    if(g!==generation||!isVoiceOn()||!window.speechSynthesis||!window.SpeechSynthesisUtterance){finish(g);return}
-    const profile=profiles[comment.speaker]||profiles.Tex;
+  function loadBank(bank){
+    if(!context||!Object.hasOwn(banks,bank))return Promise.reject(Error('No recording'));
+    if(!buffers.has(bank)){
+      const pending=fetch(banks[bank]).then(r=>{
+        if(!r.ok)throw Error('Recording unavailable');
+        return r.arrayBuffer();
+      }).then(bytes=>context.decodeAudioData(bytes));
+      buffers.set(bank,pending);
+      pending.catch(()=>{if(buffers.get(bank)===pending)buffers.delete(bank)});
+    }
+    return buffers.get(bank);
+  }
+  function unlock(){
     try{
-      speechSynthesis.cancel();
-      const u=new SpeechSynthesisUtterance(comment.text);
-      const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));
-      const preferred=voices.find(v=>profile.match.test(v.name));
-      if(preferred)u.voice=preferred;
-      u.lang=preferred?.lang||'en-US';u.rate=profile.rate;u.pitch=profile.pitch;
-      u.onend=u.onerror=()=>finish(g);
-      speechSynthesis.speak(u);
-    }catch{finish(g)}
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContext)return;
+      context||=new AudioContext();
+      // Invoked directly by the player's Voice button, which unlocks
+      // browsers that require a deliberate gesture before audio.
+      context.resume().catch(()=>{});
+      for(const bank of Object.keys(banks))loadBank(bank).catch(()=>{});
+    }catch{}
+  }
+  function captionOnly(g){
+    if(g!==generation)return;
+    finish(g);
+    $('talkNotice').textContent='Voice audio was unavailable on this device. The captions are still shown.';
+  }
+  async function recorded(comment,g){
+    const clip=comment.clip;
+    if(!clip||!Object.hasOwn(banks,clip.bank)||!Number.isInteger(clip.index)||clip.index<0||clip.index>=24||!context){captionOnly(g);return}
+    try{
+      const buffer=await loadBank(clip.bank);
+      if(g!==generation||!isVoiceOn())return;
+      if(context.state!=='running')await context.resume();
+      if(g!==generation||!isVoiceOn())return;
+      sourceNode=context.createBufferSource();
+      sourceNode.buffer=buffer;sourceNode.connect(context.destination);
+      sourceNode.onended=()=>{if(g===generation){sourceNode=null;finish(g)}};
+      // One independent prerecorded remark per 5.5-second slot.
+      sourceNode.start(0,clip.index*5.5,4.9);
+    }catch{captionOnly(g)}
   }
   function play(comment){
     if(!isVoiceOn())return;
@@ -37,11 +69,12 @@ window.createCharacterTalk=function(socket,isVoiceOn){
     if(comment.audio&&comment.source==='ai'){
       audio.src='data:audio/mpeg;base64,'+comment.audio;
       audio.onended=()=>finish(g);
-      audio.onerror=()=>{if(g===generation&&active){audio.pause();browserSpeak(comment,g)}};
-      try{
-        Promise.resolve(audio.play()).catch(()=>{if(g===generation&&active){audio.pause();browserSpeak(comment,g)}});
-      } catch{browserSpeak(comment,g)}
-    }else browserSpeak(comment,g);
+      audio.onerror=()=>captionOnly(g);
+      try{Promise.resolve(audio.play()).catch(()=>captionOnly(g))}catch{captionOnly(g)}
+    }else if(comment.clip)void recorded(comment,g);
+    else captionOnly(g);
+    // Intentionally no browser speech-synthesis fallback for the opponents:
+    // a caption is preferable to a robotic or inaccurate spoken substitute.
   }
   function render(){
     if(!state)return;
@@ -53,9 +86,9 @@ window.createCharacterTalk=function(socket,isVoiceOn){
     $('talkSpeaker').textContent=latest?.speaker||'Table talk';
     $('talkAvatar').textContent=profile?.initials||'♣';
     $('talkAvatar').className='talk-avatar '+(profile?.css||'');
-    $('talkSource').textContent=latest?(latest.source==='ai'?'AI-generated':'Local comment'):'';
+    $('talkSource').textContent=latest?(latest.source==='ai'?'AI-generated':'Recorded voice'):'';
     $('talkCaption').textContent=state.mode==='off'?'The characters are taking a quiet break.':latest?.text||'The computer players will have something to say when the cards are dealt.';
-    const mode=state.enabled?(state.limited?'AI enabled · temporarily using local comments':'AI voices enabled'):(state.available?'Local characters · AI can be unlocked by host':'Local characters · AI not configured');
+    const mode=state.enabled?(state.limited?'AI enabled · temporarily using recorded dialogue':'AI voices enabled'):(state.available?'Recorded character voices · AI can be unlocked by host':'Recorded character voices · no API needed');
     const memory=state.enabled?(' · '+(state.persistent?'Family memory saved across restarts':'Family memory lasts until server restart')):'';
     $('talkStatus').textContent=mode+memory+'. '+(state.memories||0)+' completed hands remembered at this table.'+(state.sharedMemories?' '+state.sharedMemories+' recent family hands available.':'');
     const log=$('talkHistory');log.replaceChildren();
@@ -87,5 +120,5 @@ window.createCharacterTalk=function(socket,isVoiceOn){
   $('talkMode').onchange=()=>socket.emit('talkMode',$('talkMode').value);
   $('talkUnlock').onsubmit=e=>{e.preventDefault();const code=$('talkCode').value;$('talkCode').value='';socket.emit('talkUnlock',code)};
   $('talkForget').onclick=()=>{if(confirm('Clear this table’s memories and, if AI is enabled, earlier shared family memories?'))socket.emit('talkForget')};
-  return {update,stop,busy:()=>active};
+  return {update,stop,unlock,busy:()=>active};
 };

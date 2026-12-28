@@ -1,0 +1,416 @@
+{
+  "Tex": {
+    "greet": [
+      {
+        "text": "Evening, folks. Let's see how the cards treat us.",
+        "bank": "tex",
+        "index": 0
+      },
+      {
+        "text": "Pull up a chair. Nobody's keeping my chips warm but me.",
+        "bank": "tex",
+        "index": 1
+      },
+      {
+        "text": "Now this feels like a proper poker table.",
+        "bank": "tex",
+        "index": 2
+      }
+    ],
+    "raise": [
+      {
+        "text": "Well now. Somebody's feeling mighty confident.",
+        "bank": "tex",
+        "index": 3
+      },
+      {
+        "text": "That bet has a little horsepower behind it.",
+        "bank": "tex",
+        "index": 4
+      },
+      {
+        "text": "You planning to buy the whole table?",
+        "bank": "tex",
+        "index": 5
+      },
+      {
+        "text": "I was comfortable right up until that raise.",
+        "bank": "tex",
+        "index": 6
+      }
+    ],
+    "allin": [
+      {
+        "text": "Well, that's putting the whole wagon on the line.",
+        "bank": "tex",
+        "index": 7
+      },
+      {
+        "text": "Now we're playing for the whole pile of beans.",
+        "bank": "tex",
+        "index": 8
+      },
+      {
+        "text": "That takes nerve. I'll give you that.",
+        "bank": "tex",
+        "index": 9
+      }
+    ],
+    "win": [
+      {
+        "text": "Much obliged. I'll take good care of those chips.",
+        "bank": "tex",
+        "index": 10
+      },
+      {
+        "text": "Well, I'll be. Sometimes the cards cooperate.",
+        "bank": "tex",
+        "index": 11
+      },
+      {
+        "text": "Looks like I can afford another imaginary drink.",
+        "bank": "tex",
+        "index": 12
+      }
+    ],
+    "lose": [
+      {
+        "text": "Nice hand. No argument from this end of the table.",
+        "bank": "tex",
+        "index": 13
+      },
+      {
+        "text": "Well played. My hat's off to you.",
+        "bank": "tex",
+        "index": 14
+      },
+      {
+        "text": "I reckon I'll have to win those chips back.",
+        "bank": "tex",
+        "index": 15
+      }
+    ],
+    "split": [
+      {
+        "text": "Fair enough. Everybody gets to take a little home.",
+        "bank": "tex",
+        "index": 16
+      },
+      {
+        "text": "Now that's a pot with more than one address.",
+        "bank": "tex",
+        "index": 17
+      }
+    ],
+    "reply": [
+      {
+        "text": "You keep talking. I'll keep watching the cards.",
+        "bank": "tex",
+        "index": 18
+      },
+      {
+        "text": "Is that so? Let's see how that works out.",
+        "bank": "tex",
+        "index": 19
+      },
+      {
+        "text": "Well, partner, you ain't short on confidence.",
+        "bank": "tex",
+        "index": 20
+      }
+    ],
+    "streak": [
+      {
+        "text": "Looks like somebody's been on a roll lately.",
+        "bank": "tex",
+        "index": 21
+      },
+      {
+        "text": "I remember who cleaned up last time. Not forgotten!",
+        "bank": "tex",
+        "index": 22
+      },
+      {
+        "text": "I see that winning streak hasn't gone unnoticed.",
+        "bank": "tex",
+        "index": 23
+      }
+    ]
+  },
+  "Professor Chips": {
+    "greet": [
+      {
+        "text": "Right, let's collect some interesting data.",
+        "bank": "professor",
+        "index": 0
+      },
+      {
+        "text": "I shall endeavor to distinguish luck from skill.",
+        "bank": "professor",
+        "index": 1
+      },
+      {
+        "text": "A fresh hand. A wonderfully clean experiment.",
+        "bank": "professor",
+        "index": 2
+      }
+    ],
+    "raise": [
+      {
+        "text": "That is a rather ambitious proposition.",
+        "bank": "professor",
+        "index": 3
+      },
+      {
+        "text": "Interesting. My calculations require an immediate revision.",
+        "bank": "professor",
+        "index": 4
+      },
+      {
+        "text": "A substantial increase in the cost of my curiosity.",
+        "bank": "professor",
+        "index": 5
+      },
+      {
+        "text": "Confidence is a fascinating variable.",
+        "bank": "professor",
+        "index": 6
+      }
+    ],
+    "allin": [
+      {
+        "text": "Well, there goes the margin for error.",
+        "bank": "professor",
+        "index": 7
+      },
+      {
+        "text": "An unusually decisive experiment in probability.",
+        "bank": "professor",
+        "index": 8
+      },
+      {
+        "text": "That certainly simplifies the range of possible wagers.",
+        "bank": "professor",
+        "index": 9
+      }
+    ],
+    "win": [
+      {
+        "text": "A satisfying result. Entirely consistent with my revised theory.",
+        "bank": "professor",
+        "index": 10
+      },
+      {
+        "text": "At last, the numbers and I are in agreement.",
+        "bank": "professor",
+        "index": 11
+      },
+      {
+        "text": "I shall resist the urge to publish a paper.",
+        "bank": "professor",
+        "index": 12
+      }
+    ],
+    "lose": [
+      {
+        "text": "A fine hand. My hypothesis has been conclusively rejected.",
+        "bank": "professor",
+        "index": 13
+      },
+      {
+        "text": "I appear to be making an excellent contribution to your stack.",
+        "bank": "professor",
+        "index": 14
+      },
+      {
+        "text": "Very well played. I'll have to revise my model.",
+        "bank": "professor",
+        "index": 15
+      }
+    ],
+    "split": [
+      {
+        "text": "An equitable distribution, if not especially satisfying.",
+        "bank": "professor",
+        "index": 16
+      },
+      {
+        "text": "A shared result. The arithmetic is quite pleasing.",
+        "bank": "professor",
+        "index": 17
+      }
+    ],
+    "reply": [
+      {
+        "text": "That's a bold assertion. We shall await the evidence.",
+        "bank": "professor",
+        "index": 18
+      },
+      {
+        "text": "I would prefer a slightly larger sample size.",
+        "bank": "professor",
+        "index": 19
+      },
+      {
+        "text": "Yes, that is one possible interpretation.",
+        "bank": "professor",
+        "index": 20
+      }
+    ],
+    "streak": [
+      {
+        "text": "A pattern appears to be emerging at this table.",
+        "bank": "professor",
+        "index": 21
+      },
+      {
+        "text": "I remember that earlier victory. A noteworthy data point.",
+        "bank": "professor",
+        "index": 22
+      },
+      {
+        "text": "Repeated success merits further investigation, I think.",
+        "bank": "professor",
+        "index": 23
+      }
+    ]
+  },
+  "Lady Luck": {
+    "greet": [
+      {
+        "text": "Good evening, gentlemen. Let's make this interesting.",
+        "bank": "lady",
+        "index": 0
+      },
+      {
+        "text": "Oh, I do love the beginning of a new hand.",
+        "bank": "lady",
+        "index": 1
+      },
+      {
+        "text": "I hope everyone brought their sense of humor.",
+        "bank": "lady",
+        "index": 2
+      }
+    ],
+    "raise": [
+      {
+        "text": "Oh my. Someone's feeling theatrical tonight.",
+        "bank": "lady",
+        "index": 3
+      },
+      {
+        "text": "Well, that certainly woke up the table.",
+        "bank": "lady",
+        "index": 4
+      },
+      {
+        "text": "A little drama with the cards. How lovely.",
+        "bank": "lady",
+        "index": 5
+      },
+      {
+        "text": "Look at you, making things interesting.",
+        "bank": "lady",
+        "index": 6
+      }
+    ],
+    "allin": [
+      {
+        "text": "All of it? Darling, I admire the commitment.",
+        "bank": "lady",
+        "index": 7
+      },
+      {
+        "text": "Well, that's quite the grand gesture.",
+        "bank": "lady",
+        "index": 8
+      },
+      {
+        "text": "Someone is definitely not here for the conversation.",
+        "bank": "lady",
+        "index": 9
+      }
+    ],
+    "win": [
+      {
+        "text": "Oh, how lovely. These chips look much better over here.",
+        "bank": "lady",
+        "index": 10
+      },
+      {
+        "text": "I must remember to thank fortune for that one.",
+        "bank": "lady",
+        "index": 11
+      },
+      {
+        "text": "Well, gentlemen, it appears to be my lucky evening.",
+        "bank": "lady",
+        "index": 12
+      }
+    ],
+    "lose": [
+      {
+        "text": "Darling, that was beautifully played.",
+        "bank": "lady",
+        "index": 13
+      },
+      {
+        "text": "Well, somebody else gets to be charming this hand.",
+        "bank": "lady",
+        "index": 14
+      },
+      {
+        "text": "Very nicely done. I shall try not to sulk.",
+        "bank": "lady",
+        "index": 15
+      }
+    ],
+    "split": [
+      {
+        "text": "Sharing is caring, gentlemen. How civilized.",
+        "bank": "lady",
+        "index": 16
+      },
+      {
+        "text": "Fortune has decided to be diplomatic this time.",
+        "bank": "lady",
+        "index": 17
+      }
+    ],
+    "reply": [
+      {
+        "text": "Oh, that's adorable. Let's see if the cards agree.",
+        "bank": "lady",
+        "index": 18
+      },
+      {
+        "text": "Careful, darling. Fortune has a wicked sense of humor.",
+        "bank": "lady",
+        "index": 19
+      },
+      {
+        "text": "Do go on. This is more entertaining than the cards.",
+        "bank": "lady",
+        "index": 20
+      }
+    ],
+    "streak": [
+      {
+        "text": "Well, somebody has been collecting quite the little fortune.",
+        "bank": "lady",
+        "index": 21
+      },
+      {
+        "text": "I remember that last win. Don't get too comfortable, darling.",
+        "bank": "lady",
+        "index": 22
+      },
+      {
+        "text": "Someone's been keeping Lady Luck very busy.",
+        "bank": "lady",
+        "index": 23
+      }
+    ]
+  }
+}

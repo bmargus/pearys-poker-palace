@@ -2,6 +2,7 @@
 const crypto=require('node:crypto');
 const fs=require('node:fs');
 const path=require('node:path');
+const RECORDED_LINES=require('./character-lines.json');
 const PERSONAS={
   Tex:{voice:'ash',style:'A warm, laconic Texas rancher with a relaxed Southern drawl, good-natured competitive humor and the occasional understated cowboy metaphor.'},
   'Professor Chips':{voice:'echo',style:'A precise, dryly witty mathematics professor with crisp enunciation. Finds humor in probabilities and occasionally in his own failed predictions. No lectures.'},
@@ -40,7 +41,7 @@ function archive({filename,onError=()=>{}}={}) {
 }
 function ensure(r) {
   return r.talk||=( {mode:'light',authorized:false,lastAt:0,lastSpeaker:'',pending:false,version:0,
-    id:0,history:[],actions:[],memory:[],handCount:0,replyOnHand:0,attemptAt:0} );
+    id:0,history:[],actions:[],memory:[],usedLines:new Set(),speakerCounts:{},handCount:0,replyOnHand:0,attemptAt:0} );
 }
 function currentPlayers(r){return r.players.map(p=>({name:safeName(p.name),chips:p.stack,folded:!!p.fold,computer:!!p.bot,winningHands:p.wins}));}
 function publicBoard(r){return r.board.map(c=>({rank:c.r,suit:['spades','hearts','diamonds','clubs'][c.s]}))}
@@ -54,33 +55,27 @@ function context(r,event,name,shared){
     earlierFamilyHands:shared.slice(-8).map(x=>x.summary),
     recentComments:t.history.slice(-5).map(({speaker,text})=>({speaker,text}))};
 }
-function localLine(name,event,ctx,rng=Math.random) {
-  const who=event.player||'Someone';
-  const won=event.winners?.join(' and ')||'The winner';
-  const sharedPot=event.winners?.length>1;
-  const past=ctx.recentHands.at(-2)||ctx.recentHands.at(-1)||ctx.earlierFamilyHands.at(-1);
-  const lines={
-    Tex:{
-      result:[`${won} took ${event.pot} chips. Well, that's how the cards fall, partner.`,`${won}, you earned that pot. I'll try not to make a habit of watching you win.`],
-      raise:[`${who}, that's a mighty confident raise. I'm listening.`,`${who} is making this pot interesting. Saddle up, folks.`],
-      greet:['Evening, folks. I reckon this will be a good hand.', 'All right, partners. Let’s see what these cards have in store.'],
-      reply:['Now that sounds like something you would say. Let’s see the cards.','I’ll take my chances, partner.']}
-    ,
-    'Professor Chips':{
-      result:[`${won}, congratulations. A ${event.pot}-chip redistribution of wealth.`,`The evidence is conclusive: ${won} gets the chips. My hypothesis will need revision.`],
-      raise:[`${who}, I shall be recalculating my expectations after that raise.`,`Interesting, ${who}. A bold investment of virtual capital.`],
-      greet:['Another hand, another opportunity to test a hypothesis.','I have the utmost respect for probability, and much less for my luck.'],
-      reply:['An interesting hypothesis. I await the empirical evidence.','That sounds impressive, but the sample size remains rather small.']},
-    'Lady Luck':{
-      result:[`${won}, look at you, walking away with ${event.pot} chips!`,`${won}, fortune smiled on you. I wouldn't get too comfortable, darling.`],
-      raise:[`${who}, throwing chips about like that? I do love a little drama.`,`${who}, I hope that confidence is as good as it looks.`],
-      greet:['Deal me in, gentlemen. I have a feeling about this one.','Who needs good luck when I’m sitting right here?'],
-      reply:['Careful, darling. Luck has a wonderful sense of humor.','Oh, I love it when the table gets philosophical.']}
-  }[name];
-  if(event.type==='greet'&&past&&rng()<.4)return clean(name==='Tex'?`I recall this: ${past} Let's see what happens tonight.`:name==='Professor Chips'?`For the record, ${past} More data coming!`:`Remember? ${past} Let's make a new memory.`);
-  if(event.type==='result'&&sharedPot)return clean(name==='Tex'?`${won}, there's enough action for everybody at this table.`:name==='Professor Chips'?`A split distribution of chips: ${won}. An interesting outcome.`:`${won}, sharing the spoils tonight! How very civilized.`);
-  const options=lines[event.type]||lines.greet;
-  return clean(options[Math.floor(rng()*options.length)]);
+// Choose a recording only when its words fit the public event. The session's
+// used-line set is independent of the short on-screen history.
+function availableLines(name,event,t){
+  const bank=RECORDED_LINES[name];
+  if(!bank)return [];
+  let categories=[];
+  if(event.type==='result'){
+    const winners=event.winners||[];
+    const won=event.payouts?.some(p=>p.name===name&&p.net>0)||
+      (!event.payouts&&winners.includes(name));
+    const last=t.memory.at(-2)?.winners||[];
+    const streak=winners.length===1&&last.includes(winners[0])&&!winners.includes(name);
+    if(winners.length>1)categories=['split'];
+    else if(won)categories=['win'];
+    else if(streak)categories=['streak','lose'];
+    else categories=['lose'];
+  }else if(event.type==='raise'){
+    categories=event.allIn?['allin']:['raise'];
+  }else if(event.type==='greet')categories=['greet'];
+  else if(event.type==='reply')categories=['reply'];
+  return categories.flatMap(category=>bank[category]||[]).filter(clip=>!t.usedLines.has(clip.bank+':'+clip.index));
 }
 function createTalk({send,fetchImpl=globalThis.fetch,env=process.env,now=Date.now,rng=Math.random,onError=console.warn}={}) {
   const key=env.OPENAI_API_KEY||'';
@@ -133,7 +128,7 @@ function createTalk({send,fetchImpl=globalThis.fetch,env=process.env,now=Date.no
     const drama=t.actions.filter(a=>a.type==='all-in'||a.type==='raise').slice(-2);
     const summary=clean(`Hand ${r.hand}: ${winners.join(' and ')} won or received chips from a ${r.finalPot}-chip pot${labels.length?' ('+labels.map(x=>x.name+': '+x.label).join(', ')+')':''}.`+
        (drama.length?' '+drama.map(a=>a.player+(a.type==='all-in'?' went all in':' raised to '+a.amount)).join('; ')+'.':''),300);
-    const row={summary};t.memory.push(row);t.memory=t.memory.slice(-24);
+    const row={summary,winners:result.payouts.filter(p=>p.net>0).map(p=>p.name)};t.memory.push(row);t.memory=t.memory.slice(-24);
     if(t.authorized&&familyOnly(r))memories.add(row);
     return result;
   }
@@ -166,36 +161,60 @@ function createTalk({send,fetchImpl=globalThis.fetch,env=process.env,now=Date.no
     const t=ensure(r),time=now();
     const bots=r.players.filter(p=>p.bot&&PERSONAS[p.name]);
     if(!bots.length||!r.players.some(p=>!p.bot&&p.socket)||t.mode==='off'||t.pending)return false;
-    const gap=t.mode==='lively'?6500:14000;
-    if(t.lastAt&&time-t.lastAt<gap||t.handCount>=(t.mode==='lively'?3:1))return false;
-    if(event.type==='greet'&&rng()>(r.hand===1?.95:.18))return false;
-    if(event.type==='raise'&&rng()>(t.mode==='lively'?.85:.3))return false;
-    // Alternate speakers where possible; a bot reacts to a human or another bot.
-    let candidates=bots.filter(p=>p.name!==t.lastSpeaker&&p.name!==event.player);
-    if(!candidates.length)candidates=bots.filter(p=>p.name!==event.player);
-    if(!candidates.length)candidates=bots;
-    const who=candidates[Math.floor(rng()*candidates.length)].name;
+    const gap=t.mode==='lively'?9500:20000;
+    if(t.lastAt&&time-t.lastAt<gap||t.handCount>=(t.mode==='lively'?2:1))return false;
+    if(event.type==='greet'&&rng()>(r.hand===1?.95:.12))return false;
+    if(event.type==='raise'&&!event.allIn&&rng()>(t.mode==='lively'?.75:.24))return false;
+    refreshBudget();
+    const canGenerate=t.authorized&&configured&&calls<limit&&time>=backoffUntil&&concurrent<2;
+    // For local recordings, filter for unused and appropriate lines first,
+    // then alternate characters. When exhausted, remain quiet.
+    const eligible=bots.filter(p=>p.name!==event.player&&(canGenerate||availableLines(p.name,event,t).length));
+    if(!eligible.length)return false;
+    let candidates=eligible.filter(p=>p.name!==t.lastSpeaker);
+    if(!candidates.length)candidates=eligible;
+    // Keep the number of remarks roughly balanced when several characters have
+    // something appropriate to say, rather than letting one dominate.
+    const least=Math.min(...candidates.map(p=>t.speakerCounts[p.name]||0));
+    candidates=candidates.filter(p=>(t.speakerCounts[p.name]||0)===least);
+    let who=candidates[Math.floor(rng()*candidates.length)].name;
     const shared=t.authorized&&familyOnly(r)?memories.list():[];
     const ctx=context(r,event,who,shared);
     const version=t.version, hand=r.hand;
-    t.pending=true;t.lastAt=time;t.lastSpeaker=who;t.handCount++;
+    t.pending=true;t.lastAt=time;
     try{
       let line=null;
-      refreshBudget();
-      if(t.authorized&&configured&&calls<limit&&time>=backoffUntil&&concurrent<2){
+      if(canGenerate){
         calls++;concurrent++;
         try{line=await generate(who,ctx)}
-        catch(e){backoffUntil=now()+(e.status===401||e.status===403?300000:45000);onError('Table talk: '+(e.status?'HTTP '+e.status:'AI unavailable')+'; using local comments.')}
+        catch(e){backoffUntil=now()+(e.status===401||e.status===403?300000:45000);onError('Table talk: '+(e.status?'HTTP '+e.status:'AI unavailable')+'; using recordings.')}
         finally{concurrent--}
       }
-      if(!line)line={text:localLine(who,event,ctx,rng),audio:null,source:'local'};
+      // Exact duplicates from AI should also never be played immediately again.
+      if(line&&t.history.some(c=>c.text.trim().toLowerCase()===line.text.trim().toLowerCase()))line=null;
+      if(!line){
+        let options=availableLines(who,event,t);
+        if(!options.length){
+          const alternates=bots.filter(p=>p.name!==event.player&&availableLines(p.name,event,t).length);
+          if(!alternates.length)return false;
+          const fresh=alternates.filter(p=>p.name!==t.lastSpeaker);
+          const pool=fresh.length?fresh:alternates;
+          who=pool[Math.floor(rng()*pool.length)].name;
+          options=availableLines(who,event,t);
+        }
+        const clip=options[Math.floor(rng()*options.length)];
+        line={text:clip.text,clip:{bank:clip.bank,index:clip.index},audio:null,source:'local'};
+      }
       if(t.version!==version||r.hand!==hand||t.mode==='off'||!r.players.some(p=>p.bot&&p.name===who)||!r.players.some(p=>!p.bot&&p.socket))return false;
-      // Never cache audio in table state or memory; only the caption.
+      if(event.type!=='result'&&event.type!=='reply'&&r.phase!=='play')return false;
+      if(line.clip)t.usedLines.add(line.clip.bank+':'+line.clip.index);
+      t.lastSpeaker=who;t.speakerCounts[who]=(t.speakerCounts[who]||0)+1;t.handCount++;
+      // The shared caption and recording identifier travel once to each device.
       const caption={id:++t.id,speaker:who,text:line.text,source:line.source,hand};
       t.history.push(caption);t.history=t.history.slice(-8);
-      send(r,{...caption,audio:line.audio});
+      send(r,{...caption,clip:line.clip||null,audio:line.audio});
       // One possible reply from a different character, never a recursive chain.
-      if(event.type!=='reply'&&t.mode==='lively'&&bots.length>1&&t.replyOnHand!==hand&&rng()<.35){
+      if(event.type!=='reply'&&event.type!=='greet'&&t.mode==='lively'&&bots.length>1&&t.replyOnHand!==hand&&rng()<.35){
         t.replyOnHand=hand;
         const timer=setTimeout(()=>{if(r.hand===hand&&t.version===version)void consider(r,{type:'reply',player:who,comment:line.text})},gap+500);
         timer.unref?.();
