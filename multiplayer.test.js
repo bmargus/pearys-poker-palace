@@ -63,3 +63,28 @@ test('bots pause for spoken announcements only while a connected player has voic
  p.socket=null;
  assert.equal(botDelay(r),900);
 });
+
+test("Peary's optional quips are context-specific, restrained and never repeated in one table",()=>{
+ const {dealerLine,remarks}=require('./dealer-talk');
+ const room={hand:1};
+ const allLines=Object.values(remarks).flatMap(bank=>bank.lines);
+ assert.equal(new Set(allLines).size,allLines.length);
+ assert.equal(dealerLine(room,'Tex folds.','fold',()=>.95),'Tex folds.');
+ assert.equal(dealerLine(room,'Tex raises to 100!',null,()=>0),'Tex raises to 100!');
+ const heard=new Set();
+ for(const [event,bank] of Object.entries(remarks)){
+  for(let i=0;i<bank.lines.length;i++){
+   room.hand++;
+   const full=dealerLine(room,'Announcement.',event,()=>0);
+   const remark=full.slice('Announcement. '.length);
+   assert.ok(bank.lines.includes(remark),event);
+   assert.ok(!heard.has(remark));heard.add(remark);
+   // A second eligible event in the same hand gets the factual line only.
+   assert.equal(dealerLine(room,'Another action.',event,()=>0),'Another action.');
+  }
+  room.hand++;
+  assert.equal(dealerLine(room,'Announcement.',event,()=>0),'Announcement.');
+ }
+ assert.equal(heard.size,allLines.length);
+ assert.equal(dealerLine({hand:1},'Tex folds.','fold',()=>0),'Tex folds. '+remarks.fold.lines[0]);
+});
