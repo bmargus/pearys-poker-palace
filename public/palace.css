@@ -104,3 +104,30 @@ body:has(#lobby:not(.hidden)) #notice:not(:empty){position:fixed;z-index:10;bott
   #lobby #create{min-height:47px}
 }
 @media(prefers-reduced-motion:reduce){#lobby .entry-family button{transition:none}}
+
+
+/* Conversation rail, styled to fit the Art Deco game without stealing space. */
+.room-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.room-line #audio{font-size:15px;min-height:44px;padding:8px 16px;white-space:nowrap}
+.talk-panel{background:linear-gradient(115deg,#30232a,#211b20);border:1px solid #a88a54;padding:10px 14px}
+.talk-main{display:flex;align-items:center;gap:12px;min-height:50px}
+.talk-avatar{width:42px;height:42px;border:1px solid #c4a56a;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:#4b3039;color:#f4d394;font: bold 19px Georgia}
+.talk-avatar.tex{background:#60402c}.talk-avatar.professor{background:#244554}.talk-avatar.lady{background:#633149}
+.talk-copy{flex:1;min-width:0}
+.talk-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#f4d394}
+.talk-source{font-size:12px;color:#d6bc98;letter-spacing:.025em}
+#talkCaption{font-size:18px;line-height:1.35;margin:3px 0;color:#fff4dc;overflow-wrap:anywhere}
+#talkDetails{margin-top:8px;font-size:15px;color:#e6d5b9}
+#talkDetails summary{color:#d9c49b;cursor:pointer;padding:3px 0;font-weight:600}
+.talk-status{line-height:1.4;margin:10px 0}
+.talk-settings{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.talk-settings label{margin:4px 0}
+.talk-settings select,.talk-settings input{font:inherit;padding:9px;border:1px solid #c8ad73;border-radius:8px;min-height:44px}
+.talk-settings select{background:#f9edda;color:#20160e}
+.talk-settings button{font-size:15px;min-height:44px;padding:8px 12px}
+.talk-unlock{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.talk-unlock input{width:180px}
+.talk-history p{border-top:1px solid #67513b;padding-top:8px;margin:8px 0;line-height:1.4}
+.talk-disclosure{font-size:13px;line-height:1.4;color:#d6c4ad}
+#talkNotice{color:#ffe2a0}
+@media(max-width:550px){.talk-panel{padding:9px}.talk-avatar{width:34px;height:34px;font-size:16px}#talkCaption{font-size:16px}}

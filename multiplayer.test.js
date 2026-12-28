@@ -1,0 +1,50 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {io:connect}=require('socket.io-client');
+delete process.env.OPENAI_API_KEY;
+delete process.env.POKER_AI_ACCESS_CODE;
+delete process.env.POKER_MEMORY_FILE;
+const {server,io}=require('./server');
+const wait=(s,event,predicate=()=>true,timeout=20000)=>new Promise((resolve,reject)=>{
+ const timer=setTimeout(()=>{s.off(event,handler);reject(Error(event+' timed out'))},timeout);
+ function handler(v){if(predicate(v)){clearTimeout(timer);s.off(event,handler);resolve(v)}}
+ s.on(event,handler);
+});
+test('three humans and three bots can play through a hand, share comments and preserve hidden cards', {timeout:40000},async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const url='http://127.0.0.1:'+server.address().port;
+ const a=connect(url,{forceNew:true}), b=connect(url,{forceNew:true}), c=connect(url,{forceNew:true});
+ let last,bLast,cLast,comments=[],otherComments=[],thirdComments=[];b.on('state',s=>{bLast=s});c.on('state',s=>{cLast=s});c.on('tableTalk',x=>thirdComments.push(x));
+ a.on('state',s=>{last=s});a.on('tableTalk',c=>comments.push(c));b.on('tableTalk',c=>otherComments.push(c));
+ try{
+  await Promise.all([wait(a,'connect'),wait(b,'connect'),wait(c,'connect')]);
+  let joined=wait(a,'joined');let initial=wait(a,'state');a.emit('join',{create:true,name:'Brad'});let table=await joined;await initial;
+  let next=wait(a,'state',s=>s.players.length===2);b.emit('join',{code:table.code,name:'Quinn'});await next;
+  next=wait(a,'state',s=>s.players.length===3);c.emit('join',{code:table.code,name:'Jarrett'});await next;
+  for(let n=4;n<=6;n++){next=wait(a,'state',s=>s.players.length===n);a.emit('bot');await next}
+  assert.deepEqual(last.players.filter(p=>p.bot).map(p=>p.name),['Tex','Professor Chips','Lady Luck']);
+  const settings=wait(a,'talkState',s=>s.mode==='lively');a.emit('talkMode','lively');await settings;
+  // Non-host cannot change room-wide settings.
+  b.emit('talkMode','off');
+  const start=wait(a,'state',s=>s.hand===1&&s.phase==='play');
+  a.emit('start');let s=await start;
+  assert.ok(s.players.find(p=>p.name==='Brad').cards.length===2);
+  assert.ok(s.players.filter(p=>p.name!=='Brad').every(p=>p.cards.length===0));
+  const winner=wait(a,'state',s=>s.phase==='showdown',30000);
+  // Human turns: check/call promptly; bots decide on their own.
+  const acting=new Set();
+  const drive=(socket,s)=>{if(s.phase==='play'&&s.turn===s.me){const key=s.me+':'+s.seq;if(acting.has(key))return;acting.add(key);socket.emit('action',{type:'call'})}};
+  a.on('state',s=>drive(a,s));b.on('state',s=>drive(b,s));c.on('state',s=>drive(c,s));
+  drive(a,last);
+  if(bLast)drive(b,bLast);if(cLast)drive(c,cLast);
+  const result=await winner;
+  assert.equal(result.players.reduce((sum,p)=>sum+p.stack,0),6000);
+  assert.equal(result.talk.memories,1);
+  if(!comments.length)await wait(a,'tableTalk');
+  if(!otherComments.length)await wait(b,'tableTalk');
+  if(!thirdComments.length)await wait(c,'tableTalk');
+  assert.ok(comments.length>0,'at least one local character comment');
+  assert.equal(comments[0].text,otherComments[0].text);assert.equal(comments[0].text,thirdComments[0].text);
+ }finally{a.disconnect();b.disconnect();c.disconnect();await new Promise(r=>io.close(r))}
+});
