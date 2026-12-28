@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node --test lobby.test.js table-talk.test.js multiplayer.test.js"
+    "test": "node test.js && node --test lobby.test.js table-talk.test.js multiplayer.test.js family-table.test.js"
   },
   "engines": {
     "node": ">=20"
