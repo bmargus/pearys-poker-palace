@@ -1,5 +1,5 @@
 'use strict';
-window.createCharacterTalk=function(socket,isVoiceOn){
+window.createCharacterTalk=function(socket,isVoiceOn,voiceQueue){
   const $=id=>document.getElementById(id);
   const profiles={
     Tex:{initials:'TX',css:'tex'},
@@ -9,16 +9,16 @@ window.createCharacterTalk=function(socket,isVoiceOn){
   const banks={tex:'/media/voices/tex.mp3?v=1',professor:'/media/voices/professor.mp3?v=1',lady:'/media/voices/lady.mp3?v=1'};
   const audio=new Audio();
   const buffers=new Map();
-  let context, sourceNode, state,host=false,bots=false,history=[],lastId=0,active=false,generation=0,resetTimer=null;
+  let context, sourceNode, state,host=false,bots=false,history=[],lastId=0,active=false,generation=0,resetTimer=null,completion=null;
   audio.preload='auto';
   const clearTimer=()=>{if(resetTimer!==null){clearTimeout(resetTimer);resetTimer=null}};
-  function finish(g){if(g===generation){active=false;clearTimer()}}
-  function stop(){
-    generation++;active=false;clearTimer();
+  function finish(g){if(g===generation){active=false;clearTimer();const done=completion;completion=null;done?.()}}
+  function stopPlayback(){
+    generation++;active=false;completion=null;clearTimer();
     if(sourceNode){try{sourceNode.stop()}catch{}sourceNode=null}
     audio.onended=null;audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load();
-    if(window.speechSynthesis)speechSynthesis.cancel();
   }
+  function stop(){voiceQueue.cancel('character')}
   function loadBank(bank){
     if(!context||!Object.hasOwn(banks,bank))return Promise.reject(Error('No recording'));
     if(!buffers.has(bank)){
@@ -62,10 +62,10 @@ window.createCharacterTalk=function(socket,isVoiceOn){
       sourceNode.start(0,clip.index*5.5,4.9);
     }catch{captionOnly(g)}
   }
-  function play(comment){
-    if(!isVoiceOn())return;
-    stop();const g=generation;active=true;
-    resetTimer=setTimeout(()=>{if(g===generation)stop()},18000);
+  function play(comment,done){
+    if(!isVoiceOn()){done();return}
+    stopPlayback();const g=generation;active=true;completion=done;
+    resetTimer=setTimeout(()=>{if(g===generation){stopPlayback();done()}},18000);
     if(comment.audio&&comment.source==='ai'){
       audio.src='data:audio/mpeg;base64,'+comment.audio;
       audio.onended=()=>finish(g);
@@ -75,6 +75,7 @@ window.createCharacterTalk=function(socket,isVoiceOn){
     else captionOnly(g);
     // Intentionally no browser speech-synthesis fallback for the opponents:
     // a caption is preferable to a robotic or inaccurate spoken substitute.
+    return stopPlayback;
   }
   function render(){
     if(!state)return;
@@ -104,7 +105,7 @@ window.createCharacterTalk=function(socket,isVoiceOn){
     if(forced || (data.history?.length&&data.history.at(-1).id>=lastId)){
       history=data.history||[];lastId=history.at(-1)?.id||lastId;
     }
-    if(data.mode==='off'&&active)stop();
+    if(data.mode==='off')stop();
     render();
   }
   socket.on('talkState',data=>{if(!data.history?.length){history=[];stop()}update(data,host,bots,true)});
@@ -114,7 +115,8 @@ window.createCharacterTalk=function(socket,isVoiceOn){
     lastId=comment.id;
     const {audio:unused,...caption}=comment;
     history.push(caption);history=history.slice(-8);
-    render();play(comment);
+    render();
+    if(isVoiceOn())voiceQueue.enqueue('character',done=>play(comment,done));
   });
   socket.on('disconnect',stop);
   $('talkMode').onchange=()=>socket.emit('talkMode',$('talkMode').value);

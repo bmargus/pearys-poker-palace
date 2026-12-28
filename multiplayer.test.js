@@ -5,7 +5,7 @@ const {io:connect}=require('socket.io-client');
 delete process.env.OPENAI_API_KEY;
 delete process.env.POKER_AI_ACCESS_CODE;
 delete process.env.POKER_MEMORY_FILE;
-const {server,io}=require('./server');
+const {server,io,botDelay}=require('./server');
 const wait=(s,event,predicate=()=>true,timeout=20000)=>new Promise((resolve,reject)=>{
  const timer=setTimeout(()=>{s.off(event,handler);reject(Error(event+' timed out'))},timeout);
  function handler(v){if(predicate(v)){clearTimeout(timer);s.off(event,handler);resolve(v)}}
@@ -47,4 +47,19 @@ test('three humans and three bots can play through a hand, share comments and pr
   assert.ok(comments.length>0,'at least one local character comment');
   assert.equal(comments[0].text,otherComments[0].text);assert.equal(comments[0].text,thirdComments[0].text);
  }finally{a.disconnect();b.disconnect();c.disconnect();await new Promise(r=>io.close(r))}
+});
+
+
+test('bots pause for spoken announcements only while a connected player has voice enabled',()=>{
+ const p={name:'Brad',socket:'connected',voicePreference:false};
+ const r={players:[p,{name:'Tex',bot:true}],message:'Professor Chips calls.'};
+ assert.equal(botDelay(r),900);
+ p.voicePreference=true;
+ assert.ok(botDelay(r)>=1650);
+ const short=botDelay(r);
+ r.message='Tex goes all in! How very daring. Let us see what happens.';
+ assert.ok(botDelay(r)>short);
+ assert.ok(botDelay(r)<=5200);
+ p.socket=null;
+ assert.equal(botDelay(r),900);
 });

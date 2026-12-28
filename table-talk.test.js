@@ -184,9 +184,10 @@ test('browser plays the matched recording slice, unlocks by gesture, and can mut
      createElement:node,createTextNode:s=>s},
    fetch:async url=>{fetches.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}},
    setTimeout,clearTimeout};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'public/voice-queue.js'),'utf8'),sandbox);
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'public/table-voices.js'),'utf8'),sandbox);
  let voice=true;
- const talk=sandbox.window.createCharacterTalk({on:(event,fn)=>{handlers[event]=fn}},()=>voice);
+ const talk=sandbox.window.createCharacterTalk({on:(event,fn)=>{handlers[event]=fn}},()=>voice,sandbox.window.createPalaceVoiceQueue());
  talk.update({mode:'light',history:[]},true,true);
  talk.unlock();
  handlers.tableTalk({id:1,speaker:'Tex',text:'Test recording',clip:{bank:'tex',index:23},source:'local'});
@@ -200,4 +201,55 @@ test('browser plays the matched recording slice, unlocks by gesture, and can mut
  assert.equal(stops,1);assert.equal(spoken,0);assert.equal(talk.busy(),false);
  handlers.tableTalk({id:2,speaker:'Lady Luck',text:'Muted remark',clip:{bank:'lady',index:0},source:'local'});
  assert.equal(starts.length,1);assert.equal(nodes.get('talkCaption').textContent,'Muted remark');
+});
+
+
+test('announcer and character audio take turns, including rapid consecutive bot actions',()=>{
+ const vm=require('node:vm');
+ const heard=[],utterances=[],interruptions=[],timers=new Map();let timerId=0;
+ const speechSynthesis={
+  getVoices:()=>[],
+  speak(u){heard.push(u.text);utterances.push(u)},
+  cancel(){interruptions.push('dealer cancelled')}
+ };
+ const sandbox={window:{speechSynthesis},SpeechSynthesisUtterance:class{constructor(text){this.text=text}},setTimeout(fn){timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id)};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'public/voice-queue.js'),'utf8'),sandbox);
+ const q=sandbox.window.createPalaceVoiceQueue();
+ const dealer=sandbox.window.createPalaceDealer(q,()=>true);
+ let finishedCharacter;
+ dealer.speak('Peary welcomes you to hand one.');
+ q.enqueue('character',done=>{heard.push('Tex speaking');finishedCharacter=done;return()=>interruptions.push('Tex cancelled')});
+ dealer.speak('Tex calls.');
+ dealer.speak('Professor Chips raises.');
+ assert.deepEqual(heard,['Peary welcomes you to hand one.']);
+ assert.deepEqual(interruptions,[]);
+ utterances[0].onend();
+ assert.deepEqual(heard,['Peary welcomes you to hand one.','Tex speaking']);
+ finishedCharacter();
+ assert.equal(heard.at(-1),'Tex calls.');
+ utterances[1].onend();
+ assert.equal(heard.at(-1),'Professor Chips raises.');
+ assert.deepEqual(interruptions,[]);
+ utterances[2].onend();
+ assert.equal(timers.size,0);
+ // Quiet mode silences characters only; muting cancels remaining audio.
+ dealer.speak('Lady Luck checks.');
+ q.enqueue('character',()=>assert.fail('quiet mode should discard pending character speech'));
+ q.cancel('character');
+ assert.deepEqual(interruptions,[]);
+ q.cancel();
+ assert.deepEqual(interruptions,['dealer cancelled']);
+});
+test('fast human turns discard stale pending narration instead of interrupting active speech',()=>{
+ const vm=require('node:vm'),sandbox={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'public/voice-queue.js'),'utf8'),sandbox);
+ const q=sandbox.window.createPalaceVoiceQueue(),heard=[];let finish;
+ q.enqueue('dealer',done=>{heard.push('current');finish=done;return()=>assert.fail('should not interrupt')});
+ for(let i=0;i<12;i++)q.enqueue('dealer',done=>{heard.push(i);done()});
+ q.enqueue('dealer',done=>{heard.push('result');done()},true);
+ assert.deepEqual(heard,['current']);
+ finish();
+ assert.equal(heard.at(-1),'result');
+ assert.ok(heard.length<=5);
+ assert.ok(heard.includes(11));
 });

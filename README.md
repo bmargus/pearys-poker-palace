@@ -26,7 +26,7 @@ Everyone sees the same comments; each device controls its own spoken audio.
 
 Without an API key, computer opponents still play, remember completed hands at
 the current table, and select from 72 context-matched prerecorded character remarks (24 per opponent). A recording never repeats for the same character within a table session; when suitable unused recordings run out, the character remains quiet.
-The UI labels these comments as recorded voices, not live generative AI. The browser is never asked to synthesize an opponent’s voice; if playback fails, captions remain visible. Peary’s separate dealer narration is unchanged.
+The UI labels these comments as recorded voices, not live generative AI. The browser is never asked to synthesize an opponent’s voice; if playback fails, captions remain visible. Peary’s dealer and the character audio share a device-local speech queue so they take turns speaking. When any connected human enables Voice, computer opponents wait roughly 1.7–5.2 seconds (based on the length of the preceding announcement); otherwise the original fast 0.9-second turns remain. The game never waits indefinitely for a browser speech engine. During rapid human actions the queue may skip stale routine announcements rather than interrupt a sentence or accumulate a long backlog.
 
 ### Enable original AI dialogue and natural voices on Render
 
